@@ -37,6 +37,7 @@ class MemoryBlock
     validate_type!
     validate_title!
     validate_shortname!
+    validate_tags!
   end
 
   def validate_project!
@@ -63,6 +64,13 @@ class MemoryBlock
     end
   end
 
+  def validate_tags!
+    @tags = Array(tags)
+
+    invalid = tags.any? { |tag| invalid_tag?(tag) }
+    raise MemoryBlockErrors::InvalidTags.new(value: tags) if invalid
+  end
+
   # ----------------------------
   # Conditionals
   # ----------------------------
@@ -77,5 +85,13 @@ class MemoryBlock
 
   def shortname_regex
     /\A[a-z0-9]+(?:_[a-z0-9]+)*\z/
+  end
+
+  def invalid_tag?(tag)
+    !tag.is_a?(String) || !tag.match?(valid_tag_regex)
+  end
+
+  def valid_tag_regex
+    /\A[a-z0-9_]+\z/
   end
 end

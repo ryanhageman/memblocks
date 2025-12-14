@@ -32,10 +32,8 @@ class MemoryBlockTest < Minitest::Test
   end
 
   # ----------------------------
-  # Validations
+  # Required Field Validations
   # ----------------------------
-
-  # -- Project -----------------
 
   def test_validate_project_checks_for_missing_project
     error = assert_raises MemoryBlockErrors::MissingRequiredField do
@@ -46,8 +44,6 @@ class MemoryBlockTest < Minitest::Test
     assert_equal "", error.value
   end
 
-  # -- Type --------------------
-
   def test_validate_type_checks_for_missing_type
     error = assert_raises MemoryBlockErrors::MissingRequiredField do
       MemoryBlock.new(**valid_attributes(type: ""))
@@ -56,8 +52,6 @@ class MemoryBlockTest < Minitest::Test
     assert_equal :type, error.field
     assert_equal "", error.value
   end
-
-  # -- Title -------------------
 
   def test_validate_title_checks_for_missing_title
     error = assert_raises MemoryBlockErrors::MissingRequiredField do
@@ -68,13 +62,59 @@ class MemoryBlockTest < Minitest::Test
     assert_equal "", error.value
   end
 
-  # -- Shortname ---------------
+  # ----------------------------
+  # Tags Validation
+  # ----------------------------
+
+  def test_normalizes_nil_tags_to_empty_array
+    block = MemoryBlock.new(**valid_attributes(tags: nil))
+
+    assert_equal [], block.tags
+  end
+
+  def test_single_valid_tag
+    block = MemoryBlock.new(**valid_attributes(tags: ["validtag"]))
+
+    assert_equal ["validtag"], block.tags
+  end
+
+  def test_multiple_valid_tags
+    block = MemoryBlock.new(**valid_attributes(tags: ["tag1", "tag2", "tag3"]))
+
+    assert_equal ["tag1", "tag2", "tag3"], block.tags
+  end
+
+  def test_invalid_tag_with_space
+    error = assert_raises MemoryBlockErrors::InvalidTags do
+      MemoryBlock.new(**valid_attributes(tags: ["valid", "bad tag"]))
+    end
+
+    assert_equal ["valid", "bad tag"], error.value
+  end
+
+  def test_invalid_tag_uppercase
+    error = assert_raises MemoryBlockErrors::InvalidTags do
+      MemoryBlock.new(**valid_attributes(tags: ["valid", "BadTag"]))
+    end
+
+    assert_equal ["valid", "BadTag"], error.value
+  end
+
+  def test_invalid_tag_non_string
+    error = assert_raises MemoryBlockErrors::InvalidTags do
+      MemoryBlock.new(**valid_attributes(tags: ["valid", 123]))
+    end
+
+    assert_equal ["valid", 123], error.value
+  end
+
+  # ----------------------------
+  # Shortname Validation
+  # ----------------------------
 
   def test_validate_shortname_checks_formatting
     error = assert_raises MemoryBlockErrors::InvalidShortname do
-      MemoryBlock.new(
-        **valid_attributes(shortname: "_Bad shORt!na-me ")
-      )
+      MemoryBlock.new(**valid_attributes(shortname: "_Bad shORt!na-me "))
     end
 
     assert_equal :shortname, error.field
@@ -120,7 +160,7 @@ class MemoryBlockTest < Minitest::Test
   end
 
   # ----------------------------
-  # Shortname behavior
+  # Shortname Generation
   # ----------------------------
 
   def test_uses_provided_shortname_when_given
@@ -130,17 +170,11 @@ class MemoryBlockTest < Minitest::Test
   end
 
   def test_auto_generates_shortname_from_title
-    block = MemoryBlock.new(
-      **valid_attributes(title: "Auto Shortname")
-    )
+    block = MemoryBlock.new(**valid_attributes(title: "Auto Shortname"))
 
     assert_equal "auto_shortname", block.shortname
     assert_match(/\A[a-z0-9]+(?:_[a-z0-9]+)*\z/, block.shortname)
   end
-
-  # ----------------------------
-  # Shortname edge cases
-  # ----------------------------
 
   def test_title_with_only_invalid_characters
     error = assert_raises MemoryBlockErrors::InvalidShortname do
@@ -152,26 +186,18 @@ class MemoryBlockTest < Minitest::Test
   end
 
   def test_title_with_mixed_case_numbers_punctuation
-    block = MemoryBlock.new(
-      **valid_attributes(title: "My Block 123!")
-    )
+    block = MemoryBlock.new(**valid_attributes(title: "My Block 123!"))
 
     assert_equal "my_block_123", block.shortname
   end
 
   # ----------------------------
-  # Combined invalid attributes
+  # Combined Invalid Attributes
   # ----------------------------
 
   def test_multiple_invalid_attributes_raises_first_error
     error = assert_raises MemoryBlockErrors::MissingRequiredField do
-      MemoryBlock.new(
-        **valid_attributes(
-          project: "",
-          title: "",
-          shortname: "BAD_NAME"
-        )
-      )
+      MemoryBlock.new(**valid_attributes(project: "", title: "", shortname: "BAD_NAME"))
     end
 
     assert_equal :project, error.field
